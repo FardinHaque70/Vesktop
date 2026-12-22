@@ -12,12 +12,12 @@ sha=$(gh api "repos/$repo/actions/runs/$id" --jq '
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "No matching successful run" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-gh run download "$id" -R "$repo" --pattern "voice-menu-*-$sha" --dir "$work"
-sources=("$work"/*/source.tar.gz)
-[[ ${#sources[@]} == 1 && -f "${sources[0]}" ]]
-[[ $(head -1 "$(dirname "${sources[0]}")/revisions") == "$sha" ]]
+name=$(gh api "repos/$repo/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
+[[ "$name" =~ ^voice-menu-v[0-9]+[.][0-9]+[.][0-9]+-$sha$ ]] || { echo "Missing or ambiguous build artifact" >&2; exit 1; }
+gh run download "$id" -R "$repo" --name "$name" --dir "$work"
+[[ $(head -1 "$work/revisions") == "$sha" ]]
 mkdir "$work/src"
-tar -xzf "${sources[0]}" -C "$work/src"
+tar -xzf "$work/source.tar.gz" -C "$work/src"
 "$work/src/scripts/mac/build.sh"
 read -r -p "Quit Vesktop, then type install to replace it with run $id: " answer
 [[ "$answer" == install ]] || exit 1
