@@ -1,0 +1,71 @@
+name: macOS voice menu
+on:
+    workflow_dispatch:
+    schedule:
+        - cron: "17 6 * * *"
+
+permissions:
+    contents: read
+    actions: read
+
+concurrency: macos-voice-menu
+
+jobs:
+    candidate:
+        if: github.repository == 'FardinHaque70/Vesktop'
+        runs-on: macos-latest
+        timeout-minutes: 30
+        steps:
+            - name: Check stable release
+              id: release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  tag=$(gh api repos/Vencord/Vesktop/releases/latest --jq .tag_name)
+                  [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+                  name="voice-menu-$tag-$GITHUB_SHA"
+                  echo "tag=$tag" >> "$GITHUB_OUTPUT"
+                  if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+                      count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq '[.artifacts[] | select(.expired == false)] | length')
+                      if [[ "$count" -gt 0 ]]; then exit 0; fi
+                  fi
+                  echo "name=$name" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              if: steps.release.outputs.name
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Merge stable release in temporary checkout
+              if: steps.release.outputs.name
+              env:
+                  TAG: ${{ steps.release.outputs.tag }}
+              run: |
+                  git fetch --no-tags https://github.com/Vencord/Vesktop.git "refs/tags/$TAG"
+                  git -c user.name=Builder -c user.email=builder@localhost merge --no-commit --no-ff FETCH_HEAD
+                  mkdir -p "$RUNNER_TEMP/candidate"
+                  git archive --format=tar.gz -o "$RUNNER_TEMP/candidate/source.tar.gz" "$(git write-tree)"
+                  git rev-parse HEAD FETCH_HEAD^{commit} > "$RUNNER_TEMP/candidate/revisions"
+
+            - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+              if: steps.release.outputs.name
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+              if: steps.release.outputs.name
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Test and package Apple Silicon build
+              if: steps.release.outputs.name
+              run: |
+                  scripts/mac/build.sh
+                  ditto -c -k --keepParent dist/mac-arm64/vesktop.app "$RUNNER_TEMP/candidate/vesktop.zip"
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              if: steps.release.outputs.name
+              with:
+                  name: ${{ steps.release.outputs.name }}
+                  path: ${{ runner.temp }}/candidate
+                  if-no-files-found: error
+                  retention-days: 90
