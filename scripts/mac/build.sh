@@ -25,7 +25,7 @@ if grep -qE 'checkForUpdates\(|quitAndInstall\(' dist/js/main.js; then
     exit 1
 fi
 export CSC_IDENTITY_AUTO_DISCOVERY=false
-pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.notarize=false "${@}"
+pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.notarize=false
 app=dist/mac-arm64/vesktop.app
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist") == dev.vencord.vesktop ]]
 codesign --force --deep --sign - --entitlements build/entitlements.mac.plist "$app"
