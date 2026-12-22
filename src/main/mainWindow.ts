@@ -44,6 +44,7 @@ import { showWindow } from "./utils/showWindow";
 import { applyDeckKeyboardFix, askToApplySteamLayout, isDeckGameMode } from "./utils/steamOS";
 import { downloadVencordFiles, isValidVencordInstall } from "./utils/vencordLoader";
 import { VENCORD_FILES_DIR } from "./vencordFilesDir";
+import { initVoiceMenu } from "./voiceMenu";
 
 let isQuitting = false;
 
@@ -418,6 +419,7 @@ function createMainWindow() {
     removeVencordSettingsListeners();
 
     const win = (mainWin = new BrowserWindow(buildBrowserWindowOptions()));
+    if (process.platform === "darwin") initVoiceMenu(win);
 
     win.setMenuBarVisibility(false);
 
