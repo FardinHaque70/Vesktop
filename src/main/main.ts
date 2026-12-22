@@ -5,7 +5,6 @@
  */
 
 import "./cli";
-import "./updater";
 import "./ipc";
 import "./rpc";
 import "./userAssets";

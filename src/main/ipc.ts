@@ -27,6 +27,10 @@ import { showWindow } from "./utils/showWindow";
 import { isValidVencordInstall } from "./utils/vencordLoader";
 import { VENCORD_FILES_DIR } from "./vencordFilesDir";
 
+// This fork installs only locally rebuilt releases. Never load the stock updater.
+handle(IpcEvents.UPDATER_IS_OUTDATED, () => false);
+handle(IpcEvents.UPDATER_OPEN, () => {});
+
 handleSync(IpcEvents.GET_VENCORD_PRELOAD_SCRIPT, () =>
     readFileSync(join(VENCORD_FILES_DIR, "vencordDesktopPreload.js"), "utf-8")
 );
