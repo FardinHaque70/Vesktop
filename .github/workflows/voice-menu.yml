@@ -1,6 +1,12 @@
 name: macOS voice menu
 on:
     workflow_dispatch:
+        inputs:
+            runner:
+                description: Apple Silicon runner
+                type: choice
+                options: [macos-latest, macos-15]
+                default: macos-latest
     schedule:
         - cron: "17 6 * * *"
 
@@ -8,12 +14,12 @@ permissions:
     contents: read
     actions: read
 
-concurrency: macos-voice-menu
+concurrency: macos-voice-menu-${{ inputs.runner || 'macos-latest' }}
 
 jobs:
     candidate:
         if: github.repository == 'FardinHaque70/Vesktop'
-        runs-on: macos-latest
+        runs-on: ${{ inputs.runner || 'macos-latest' }}
         timeout-minutes: 30
         steps:
             - name: Check stable release
